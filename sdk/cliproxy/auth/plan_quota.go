@@ -10,6 +10,27 @@ import (
 
 const codexWeeklyPlanWindowMinutes = 10080
 
+// planQuotaSelectorAuths is the pool handed to the selector. A session-affinity
+// selector with KeepExhaustedSessions gets every credential so a session bound
+// to a plan-exhausted one can stay there; its new picks still go through
+// planQuotaRoutingAuths. Every other selector gets the plan-first pool.
+func planQuotaSelectorAuths(selector Selector, provider string, auths []*Auth) []*Auth {
+	if _, ok := selector.(*SessionAffinitySelector); ok && currentManualResetSettings().KeepExhaustedSessions {
+		return auths
+	}
+	return planQuotaRoutingAuths(provider, auths)
+}
+
+// planQuotaStickyAuthIDs is the set of credentials an existing session binding
+// may stay on: the plan-first pool, or every available credential with
+// KeepExhaustedSessions.
+func planQuotaStickyAuthIDs(available, routingAuths []*Auth) map[string]bool {
+	if currentManualResetSettings().KeepExhaustedSessions {
+		return authIDSet(available)
+	}
+	return authIDSet(routingAuths)
+}
+
 // planQuotaRoutingAuths keeps credentials whose stored included-plan window is
 // not exhausted. When every candidate is plan-exhausted the full set is
 // returned, so a credential that would bill user credits or extra usage is

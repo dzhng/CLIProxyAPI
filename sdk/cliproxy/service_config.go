@@ -139,6 +139,7 @@ func applyManualResetPriorityConfig(cfg *config.Config) {
 		if cfg.Routing.PlanQuotaMaxRatio > 0 {
 			settings.MaxRatio = int64(cfg.Routing.PlanQuotaMaxRatio)
 		}
+		settings.KeepExhaustedSessions = cfg.Routing.PlanExhaustedSticky
 	}
 	coreauth.ConfigureManualResetPriority(settings)
 }

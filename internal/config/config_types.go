@@ -901,6 +901,11 @@ type RoutingConfig struct {
 	// the lowest candidate weight, after reset weighting and manual-reset boost.
 	// Zero or unset leaves the weights uncapped.
 	PlanQuotaMaxRatio int `yaml:"plan-quota-max-ratio,omitempty" json:"plan-quota-max-ratio,omitempty"`
+	// PlanExhaustedSticky keeps a session on a credential whose included plan
+	// is used up once it lands there, instead of moving it back to a credential
+	// with plan left on its next request. New sessions still prefer credentials
+	// with plan left.
+	PlanExhaustedSticky bool `yaml:"plan-exhausted-sticky,omitempty" json:"plan-exhausted-sticky,omitempty"`
 
 	// SessionAffinityRebindOnModels lists models that always use the "never" rebind policy
 	// regardless of SessionAffinityRebindOn. Unlisted models keep the global policy.

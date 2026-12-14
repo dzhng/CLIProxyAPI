@@ -2779,7 +2779,7 @@ func (m *Manager) pickNextLegacy(ctx context.Context, provider, model string, op
 	m.mu.RUnlock()
 
 	routingAvailable := planQuotaRoutingAuths(provider, available)
-	routingSelectorAuths := planQuotaRoutingAuths(provider, selectorAuths)
+	routingSelectorAuths := planQuotaSelectorAuths(selector, provider, selectorAuths)
 	var (
 		selected *Auth
 		handled  bool
@@ -2822,7 +2822,7 @@ func (m *Manager) pickNextLegacy(ctx context.Context, provider, model string, op
 			}
 			affinitySnapshots = cloneAuthSlice(affinityCandidates)
 			transientAuthIDs = m.transientlyUnavailableSessionAffinityAuthIDs(ctx, selector, affinitySnapshots, model, opts, now)
-			routingSelectorAuths = planQuotaRoutingAuths(provider, selectorAuths)
+			routingSelectorAuths = planQuotaSelectorAuths(selector, provider, selectorAuths)
 			m.mu.RUnlock()
 		}
 		selectorCtx := selectorContextForAvailableAuths(ctx, selector, model)
@@ -3305,7 +3305,7 @@ func (m *Manager) pickNextMixedLegacy(ctx context.Context, providers []string, m
 	m.mu.RUnlock()
 
 	routingAvailable := planQuotaRoutingAuths("mixed", available)
-	routingSelectorAuths := planQuotaRoutingAuths("mixed", selectorAuths)
+	routingSelectorAuths := planQuotaSelectorAuths(selector, "mixed", selectorAuths)
 	var (
 		selected *Auth
 		handled  bool
@@ -3348,7 +3348,7 @@ func (m *Manager) pickNextMixedLegacy(ctx context.Context, providers []string, m
 			}
 			affinitySnapshots = cloneAuthSlice(affinityCandidates)
 			transientAuthIDs = m.transientlyUnavailableSessionAffinityAuthIDs(ctx, selector, affinitySnapshots, model, opts, now)
-			routingSelectorAuths = planQuotaRoutingAuths("mixed", selectorAuths)
+			routingSelectorAuths = planQuotaSelectorAuths(selector, "mixed", selectorAuths)
 			m.mu.RUnlock()
 		}
 		selectorCtx := selectorContextForAvailableAuths(ctx, selector, model)

@@ -2037,7 +2037,7 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 		return nil, err
 	}
 	routingAuths := planQuotaRoutingAuths(provider, available)
-	stickyQuotaOK := authIDSet(routingAuths)
+	stickyQuotaOK := planQuotaStickyAuthIDs(available, routingAuths)
 	modelKey := canonicalModelKey(model)
 	callerScope := sessionMetadataString(opts.Metadata, cliproxyexecutor.CallerScopeMetadataKey)
 	canonicalID := primaryID
@@ -2711,7 +2711,7 @@ func (s *SessionAffinitySelector) pickLCP(ctx context.Context, provider, model s
 		return nil, true, errAvailable
 	}
 	routingAuths := planQuotaRoutingAuths(provider, available)
-	stickyQuotaOK := authIDSet(routingAuths)
+	stickyQuotaOK := planQuotaStickyAuthIDs(available, routingAuths)
 
 	preferExactModel := s.hasPerModelRebindNever()
 	var agNamespace string

@@ -79,6 +79,10 @@ type ManualResetPrioritySettings struct {
 	// MaxRatio caps every plan-quota weight at MaxRatio times the lowest
 	// candidate weight; zero leaves the weights uncapped.
 	MaxRatio int64
+	// KeepExhaustedSessions lets a session stay bound to a credential whose
+	// included plan is used up. New sessions and rebinds still prefer
+	// credentials with plan left.
+	KeepExhaustedSessions bool
 }
 
 // DefaultManualResetPrioritySettings is the behaviour when routing config
