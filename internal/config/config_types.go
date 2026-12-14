@@ -897,6 +897,10 @@ type RoutingConfig struct {
 	ManualResetPriority *bool  `yaml:"manual-reset-priority,omitempty" json:"manual-reset-priority,omitempty"`
 	ManualResetBand     string `yaml:"manual-reset-band,omitempty" json:"manual-reset-band,omitempty"`
 	ManualResetBoost    int    `yaml:"manual-reset-boost,omitempty" json:"manual-reset-boost,omitempty"`
+	// PlanQuotaMaxRatio caps any plan-quota routing weight at this multiple of
+	// the lowest candidate weight, after reset weighting and manual-reset boost.
+	// Zero or unset leaves the weights uncapped.
+	PlanQuotaMaxRatio int `yaml:"plan-quota-max-ratio,omitempty" json:"plan-quota-max-ratio,omitempty"`
 
 	// SessionAffinityRebindOnModels lists models that always use the "never" rebind policy
 	// regardless of SessionAffinityRebindOn. Unlisted models keep the global policy.

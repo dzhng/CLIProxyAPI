@@ -136,6 +136,9 @@ func applyManualResetPriorityConfig(cfg *config.Config) {
 		if cfg.Routing.ManualResetBoost > 0 {
 			settings.Boost = int64(cfg.Routing.ManualResetBoost)
 		}
+		if cfg.Routing.PlanQuotaMaxRatio > 0 {
+			settings.MaxRatio = int64(cfg.Routing.PlanQuotaMaxRatio)
+		}
 	}
 	coreauth.ConfigureManualResetPriority(settings)
 }

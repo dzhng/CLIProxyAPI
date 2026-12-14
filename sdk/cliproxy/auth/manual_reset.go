@@ -76,6 +76,9 @@ type ManualResetPrioritySettings struct {
 	Enabled bool
 	Band    time.Duration
 	Boost   int64
+	// MaxRatio caps every plan-quota weight at MaxRatio times the lowest
+	// candidate weight; zero leaves the weights uncapped.
+	MaxRatio int64
 }
 
 // DefaultManualResetPrioritySettings is the behaviour when routing config
@@ -97,6 +100,9 @@ func ConfigureManualResetPriority(settings ManualResetPrioritySettings) {
 	}
 	if settings.Boost > maxManualResetBoost {
 		settings.Boost = maxManualResetBoost
+	}
+	if settings.MaxRatio < 0 {
+		settings.MaxRatio = 0
 	}
 	manualResetSettings.Store(&settings)
 }

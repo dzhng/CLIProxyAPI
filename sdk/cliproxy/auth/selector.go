@@ -3169,7 +3169,9 @@ func planQuotaEffectiveAuths(provider string, auths []*Auth, now time.Time) ([]*
 			weights[candidate.ID] = base * reset
 		}
 	}
-	boosted := applyManualResetPriority(provider, auths, weights, now, currentManualResetSettings())
+	settings := currentManualResetSettings()
+	boosted := applyManualResetPriority(provider, auths, weights, now, settings)
+	capPlanQuotaWeights(weights, settings.MaxRatio)
 	effective := make([]*Auth, 0, len(auths))
 	for _, candidate := range auths {
 		if candidate == nil || weights[candidate.ID] <= 0 {
@@ -3183,6 +3185,30 @@ func planQuotaEffectiveAuths(provider string, auths []*Auth, now time.Time) ([]*
 		effective = append(effective, copyAuth)
 	}
 	return effective, weights, boosted
+}
+
+// capPlanQuotaWeights lowers every weight above maxRatio times the lowest
+// positive weight to that bound, so no credential gets more than maxRatio
+// times the share of the least-preferred one. maxRatio <= 0 leaves weights as is.
+func capPlanQuotaWeights(weights map[string]int64, maxRatio int64) {
+	if maxRatio <= 0 || len(weights) == 0 {
+		return
+	}
+	var lowest int64
+	for _, weight := range weights {
+		if weight > 0 && (lowest == 0 || weight < lowest) {
+			lowest = weight
+		}
+	}
+	if lowest == 0 {
+		return
+	}
+	limit := saturatingMulInt64(lowest, maxRatio)
+	for id, weight := range weights {
+		if weight > limit {
+			weights[id] = limit
+		}
+	}
 }
 
 func (s *SessionAffinitySelector) pickPlanResetWeighted(provider, model string, auths []*Auth) (*Auth, error) {
