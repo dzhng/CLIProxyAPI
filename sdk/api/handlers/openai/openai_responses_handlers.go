@@ -978,6 +978,7 @@ func (h *OpenAIResponsesAPIHandler) prepareCodexOrphanDelegation(c *gin.Context,
 }
 
 func (h *OpenAIResponsesAPIHandler) prepareCodexRequestPayload(c *gin.Context, payload []byte) []byte {
+	payload = h.pruneCodexHistoryImages(c, payload)
 	doc := ojson.NewDoc(payload)
 	toolsChanged := h.prepareCodexMultiAgentV2ToolsDoc(c, doc)
 	orphanChanged := h.prepareCodexOrphanDelegationDoc(c, doc)
@@ -986,6 +987,18 @@ func (h *OpenAIResponsesAPIHandler) prepareCodexRequestPayload(c *gin.Context, p
 		return payload
 	}
 	return doc.Bytes()
+}
+
+// pruneCodexHistoryImages applies codex.history-image-pruning to a request body.
+func (h *OpenAIResponsesAPIHandler) pruneCodexHistoryImages(c *gin.Context, payload []byte) []byte {
+	if h == nil {
+		return payload
+	}
+	cfg := h.CurrentConfig()
+	if cfg == nil {
+		return payload
+	}
+	return pruneCodexHistoryImages(c, cfg.CodexHistoryImagePruning, payload)
 }
 
 // Responses handles the /v1/responses endpoint.
@@ -1031,6 +1044,7 @@ func (h *OpenAIResponsesAPIHandler) Compact(c *gin.Context) {
 		return
 	}
 
+	rawJSON = h.pruneCodexHistoryImages(c, rawJSON)
 	doc := ojson.NewDoc(rawJSON)
 	orphanChanged := h.prepareCodexOrphanDelegationDoc(c, doc)
 	toolOutputChanged := translatorcommon.SanitizeOrphanResponsesToolOutputsDoc(doc)

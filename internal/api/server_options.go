@@ -48,6 +48,7 @@ func effectiveSDKConfig(cfg *config.Config) *config.SDKConfig {
 	sdkCfg := cfg.SDKConfig
 	sdkCfg.CodexOrphanDelegationCompatibility = cfg.Codex.OrphanDelegationCompatibility
 	sdkCfg.CodexResponseSteering = cfg.Codex.ResponseSteering
+	sdkCfg.CodexHistoryImagePruning = cfg.Codex.HistoryImagePruning
 	if cfg.CommercialMode {
 		sdkCfg.RequestLog = false
 	}

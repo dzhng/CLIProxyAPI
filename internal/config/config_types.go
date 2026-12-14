@@ -423,6 +423,37 @@ func (c ResponseCompressionConfig) EffectiveMinBytes() int {
 	return c.MinBytes
 }
 
+// CodexHistoryImagePruningConfig keeps long screenshot-heavy Codex conversations under
+// the size where the upstream rejects nearly every attempt as server_is_overloaded.
+// A request body above MaxBytes has its oldest inline (data:) images replaced with a
+// short text note until it fits, always keeping the newest KeepRecent. Removal is
+// rounded up to whole StepBytes so the cut, and with it the prompt-cache prefix, only
+// moves once per StepBytes of conversation growth. The model no longer sees the
+// removed images. Requests still above MaxBytes after that are sent as they are.
+type CodexHistoryImagePruningConfig struct {
+	// MaxBytes is the request body size above which images are removed; zero disables pruning.
+	MaxBytes int `yaml:"max-bytes,omitempty" json:"max-bytes,omitempty"`
+	// StepBytes is the removal granularity; zero or out of range means MaxBytes/2.
+	StepBytes int `yaml:"step-bytes,omitempty" json:"step-bytes,omitempty"`
+	// KeepRecent is how many of the newest inline images always stay; below 1 means 1.
+	KeepRecent int `yaml:"keep-recent,omitempty" json:"keep-recent,omitempty"`
+}
+
+// Effective returns MaxBytes, StepBytes and KeepRecent with defaults applied.
+func (c CodexHistoryImagePruningConfig) Effective() (maxBytes, stepBytes, keepRecent int) {
+	maxBytes, stepBytes, keepRecent = c.MaxBytes, c.StepBytes, c.KeepRecent
+	if stepBytes <= 0 || stepBytes > maxBytes {
+		stepBytes = maxBytes / 2
+	}
+	if stepBytes <= 0 {
+		stepBytes = 1
+	}
+	if keepRecent < 1 {
+		keepRecent = 1
+	}
+	return maxBytes, stepBytes, keepRecent
+}
+
 // CodexConfig configures provider-wide Codex request behavior.
 type CodexConfig struct {
 	// WebsocketCompression controls upstream and downstream permessage-deflate; unset means enabled.
@@ -461,6 +492,8 @@ type CodexConfig struct {
 	// When set (e.g. "20s"), the stream is released once the time ceiling is reached, avoiding
 	// reverse-proxy timeouts (e.g. Nginx 60s proxy_read_timeout).
 	StreamBootstrapTimeout string `yaml:"stream-bootstrap-timeout,omitempty" json:"stream-bootstrap-timeout,omitempty"`
+	// HistoryImagePruning removes older inline images from large Codex Responses requests.
+	HistoryImagePruning CodexHistoryImagePruningConfig `yaml:"history-image-pruning" json:"history-image-pruning"`
 	// OrphanDelegationCompatibility enables opt-in compatibility for orphan Codex delegation outputs.
 	OrphanDelegationCompatibility bool `yaml:"orphan-delegation-compatibility" json:"orphan-delegation-compatibility"`
 	// ModelLevelCooling scopes Codex usage_limit_reached quota cooldowns to the requested model
