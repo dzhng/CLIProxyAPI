@@ -307,3 +307,26 @@ func TestGinLogrusLoggerOmitsGoogleUltraCallbackQuery(t *testing.T) {
 		t.Fatalf("callback access log leaked query parameters: %q", msg)
 	}
 }
+
+func TestGinLogrusLoggerRecordsRequestBodySize(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	logger := log.StandardLogger()
+	previousHooks := logger.ReplaceHooks(make(log.LevelHooks))
+	previousLevel := logger.GetLevel()
+	hook := logtest.NewLocal(logger)
+	logger.SetLevel(log.InfoLevel)
+	t.Cleanup(func() { logger.ReplaceHooks(previousHooks); logger.SetLevel(previousLevel) })
+
+	engine := gin.New()
+	engine.Use(GinLogrusLogger())
+	engine.POST("/v1/responses", func(c *gin.Context) { c.Status(http.StatusOK) })
+
+	engine.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/v1/responses", strings.NewReader(`{"input":"hello"}`)))
+	entries := hook.AllEntries()
+	if len(entries) != 1 {
+		t.Fatalf("log entries = %d, want 1", len(entries))
+	}
+	if want := `POST    "/v1/responses" req_bytes=17`; !strings.HasSuffix(entries[0].Message, want) {
+		t.Errorf("access log message = %q, want suffix %q", entries[0].Message, want)
+	}
+}

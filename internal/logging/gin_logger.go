@@ -96,6 +96,11 @@ func GinLogrusLogger() gin.HandlerFunc {
 			requestID = "--------"
 		}
 		logLine := fmt.Sprintf("%3d | %13v | %15s | %-7s %q", statusCode, latency, clientIP, method, path)
+		// The declared request body size shows how prompt size relates to
+		// latency and upstream failures.
+		if c.Request.ContentLength > 0 {
+			logLine += fmt.Sprintf(" req_bytes=%d", c.Request.ContentLength)
+		}
 		if creditsUsed(c) {
 			logLine += " [credits]"
 		}
