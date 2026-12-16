@@ -140,7 +140,7 @@ func (s *Service) fetchCodexManualResets(ctx context.Context, auth *coreauth.Aut
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("OpenAI-Beta", "codex-1")
 	req.Header.Set("Originator", "Codex Desktop")
-	req.Header.Set("User-Agent", "codex-tui/0.177.4 (Mac OS 26.7.3; arm64) iTerm.app/3.6.11 (codex-tui; 0.177.4)")
+	req.Header.Set("User-Agent", "codex-tui/0.178.0 (Mac OS 26.7.3; arm64) iTerm.app/3.6.11 (codex-tui; 0.177.4)")
 	if accountID != "" {
 		req.Header.Set("Chatgpt-Account-Id", accountID)
 	}
