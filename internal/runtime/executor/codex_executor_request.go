@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	codexUserAgent             = "codex-tui/0.178.0 (Mac OS 26.7.3; arm64) iTerm.app/3.6.11 (codex-tui; 0.177.4)"
+	codexUserAgent             = "codex-tui/0.179.0 (Mac OS 26.7.3; arm64) iTerm.app/3.6.11 (codex-tui; 0.177.4)"
 	codexOriginator            = "codex-tui"
 	codexDefaultImageToolModel = "gpt-image-2"
 	codexResponsesLiteHeader   = "X-OpenAI-Internal-Codex-Responses-Lite"
