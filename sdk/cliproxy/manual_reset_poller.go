@@ -41,6 +41,7 @@ func (s *Service) startManualResetPoller(ctx context.Context) {
 	go func() {
 		attempts := make(map[string]time.Time)
 		lastLogged := make(map[string]string)
+		probed := make(map[string]time.Time)
 		timer := time.NewTimer(manualResetStartDelay)
 		defer timer.Stop()
 		for {
@@ -49,6 +50,7 @@ func (s *Service) startManualResetPoller(ctx context.Context) {
 				return
 			case <-timer.C:
 			}
+			s.probeCodexQuotas(ctx, probed)
 			s.pollManualResets(ctx, attempts, lastLogged)
 			timer.Reset(manualResetPollTick)
 		}
@@ -116,6 +118,17 @@ func (s *Service) pollManualResets(ctx context.Context, attempts map[string]time
 }
 
 func (s *Service) fetchCodexManualResets(ctx context.Context, auth *coreauth.Auth) ([]time.Time, error) {
+	body, errGet := s.codexBackendGet(ctx, auth, coreauth.CodexManualResetCreditsURL)
+	if errGet != nil {
+		return nil, errGet
+	}
+	return coreauth.RecordCodexManualResetCredits(auth.ID, body, time.Now())
+}
+
+// codexBackendGet sends one read-only GET to a chatgpt.com backend endpoint
+// with the credential's token, the headers the management console uses, and
+// the credential's proxy.
+func (s *Service) codexBackendGet(ctx context.Context, auth *coreauth.Auth, url string) ([]byte, error) {
 	token := ""
 	accountID := ""
 	if auth.Metadata != nil {
@@ -131,7 +144,7 @@ func (s *Service) fetchCodexManualResets(ctx context.Context, auth *coreauth.Aut
 	}
 	reqCtx, cancel := context.WithTimeout(ctx, manualResetFetchTimeout)
 	defer cancel()
-	req, errReq := http.NewRequestWithContext(reqCtx, http.MethodGet, coreauth.CodexManualResetCreditsURL, nil)
+	req, errReq := http.NewRequestWithContext(reqCtx, http.MethodGet, url, nil)
 	if errReq != nil {
 		return nil, errReq
 	}
@@ -160,7 +173,7 @@ func (s *Service) fetchCodexManualResets(ctx context.Context, auth *coreauth.Aut
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("status %d", resp.StatusCode)
 	}
-	return coreauth.RecordCodexManualResetCredits(auth.ID, body, time.Now())
+	return body, nil
 }
 
 // fetchClaudeManualResets reads a Claude credential's usage-limit reset grants
