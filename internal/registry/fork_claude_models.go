@@ -11,8 +11,9 @@ var forkClaudeModelSuccessors = []struct {
 	id, base, displayName string
 	created               int64
 }{
-	// Claude Code 2.1.354 switched to Opus 5.6 on 2026-12-21.
+	// Opus 5.6 and Sonnet 5.6 shipped on 2026-12-21; Claude Code 2.1.354 uses them.
 	{id: "claude-opus-5-6", base: "claude-opus-5-5", displayName: "Claude Opus 5.6", created: 1797811200},
+	{id: "claude-sonnet-5-6", base: "claude-sonnet-5-5", displayName: "Claude Sonnet 5.6", created: 1797811200},
 }
 
 func withForkClaudeModels(models []*ModelInfo) []*ModelInfo {
