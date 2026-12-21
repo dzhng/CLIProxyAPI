@@ -420,12 +420,12 @@ func TestCodexExecuteStreamMixedFramingCommentInsideSplitEventCountsBudget(t *te
 }
 
 func TestCodexExecuteStreamEventExceedsByteBudgetWhileAssemblingReleasesStream(t *testing.T) {
-	// A split event whose data lines exceed codexBootstrapMaxBufferedBytes (1 MiB) while assembling,
+	// A split event whose data lines exceed codexBootstrapMaxBufferedBytes while assembling,
 	// followed by overload.
 	var stream strings.Builder
 	stream.WriteString("data: {\"type\":\"response.in_progress\",\"items\":[\n")
-	// Write 5 data lines of 250KB each = 1.25MB > 1MB limit
-	largeChunk := strings.Repeat("x", 250*1024)
+	// Write 5 data lines of a quarter of the budget each = 1.25x the byte budget.
+	largeChunk := strings.Repeat("x", codexBootstrapMaxBufferedBytes/4)
 	for i := 0; i < 5; i++ {
 		fmt.Fprintf(&stream, "data: %q,\n", largeChunk)
 	}

@@ -738,7 +738,13 @@ const codexBootstrapMaxBufferedFrames = 48
 // runs before the frame is taken, so one oversized frame cannot be admitted on the strength of an
 // empty buffer - but it bounds what is retained, not the peak: the transport has already
 // materialised the frame by the time it is consulted.
-const codexBootstrapMaxBufferedBytes = 1 << 20
+//
+// Fork: 16 MiB rather than upstream's 1 MiB. response.created and response.in_progress echo the
+// request's tool list, and agent clients with large MCP tool sets send about 1 MiB of tools, so the
+// handshake alone (each frame plus its translated chunk) exceeded 1 MiB. The window then released
+// on response.created and a retryable server_error or server_is_overloaded that followed reached
+// the client in-stream instead of failing over (2026-12-21: 46 gpt-6.2-sol requests).
+const codexBootstrapMaxBufferedBytes = 16 << 20
 
 // isCodexBootstrapBufferableEvent reports whether a frame may be held back before the downstream
 // response headers are committed, i.e. whether nothing observable has happened yet.

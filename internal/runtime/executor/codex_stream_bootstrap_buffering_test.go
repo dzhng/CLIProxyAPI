@@ -396,8 +396,8 @@ func TestCodexBootstrapBudgetsStaySmall(t *testing.T) {
 	if codexBootstrapMaxBufferedFrames != 48 {
 		t.Fatalf("frame budget = %d, want 48; changing it changes how long the headers are held, so update config.example.yaml too", codexBootstrapMaxBufferedFrames)
 	}
-	if codexBootstrapMaxBufferedBytes != 1<<20 {
-		t.Fatalf("byte budget = %d, want 1MiB", codexBootstrapMaxBufferedBytes)
+	if codexBootstrapMaxBufferedBytes != 16<<20 {
+		t.Fatalf("byte budget = %d, want 16MiB (fork: room for a ~1MiB tool list echoed by the handshake)", codexBootstrapMaxBufferedBytes)
 	}
 }
 
@@ -862,7 +862,7 @@ func TestCodexExecutor_BootstrapBuffering_HeartbeatArithmeticPerFraming(t *testi
 // what is retained is the chunks. Both padded frames fit the cap on their upstream bytes alone, so
 // only a budget that also counts the translated chunks releases the stream here.
 func TestCodexExecutor_BootstrapBuffering_ByteCapCountsTranslatedChunks(t *testing.T) {
-	padded := `{"type":"response.in_progress","response":{"id":"` + strings.Repeat("p", 300<<10) + `"}}`
+	padded := `{"type":"response.in_progress","response":{"id":"` + strings.Repeat("p", codexBootstrapMaxBufferedBytes*3/10) + `"}}`
 	server := codexSSEServer(padded, padded, codexOverloadEvent)
 	defer server.Close()
 
@@ -880,7 +880,7 @@ func TestCodexExecutor_BootstrapBuffering_ByteCapCountsTranslatedChunks(t *testi
 }
 
 func TestCodexWebsocketsExecutor_BootstrapBuffering_ByteCapCountsTranslatedChunks(t *testing.T) {
-	padded := `{"type":"response.in_progress","response":{"id":"` + strings.Repeat("p", 300<<10) + `"}}`
+	padded := `{"type":"response.in_progress","response":{"id":"` + strings.Repeat("p", codexBootstrapMaxBufferedBytes*3/10) + `"}}`
 	server := codexWebsocketRawServer(t, []string{padded, padded}, codexOverloadEvent)
 	defer server.Close()
 
