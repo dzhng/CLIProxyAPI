@@ -153,7 +153,7 @@ func (s *Service) codexBackendGet(ctx context.Context, auth *coreauth.Auth, url 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("OpenAI-Beta", "codex-1")
 	req.Header.Set("Originator", "Codex Desktop")
-	req.Header.Set("User-Agent", "codex-tui/0.179.0 (Mac OS 26.7.3; arm64) iTerm.app/3.6.11 (codex-tui; 0.177.4)")
+	req.Header.Set("User-Agent", "codex-tui/0.180.0 (Mac OS 26.7.3; arm64) iTerm.app/3.6.11 (codex-tui; 0.177.4)")
 	if accountID != "" {
 		req.Header.Set("Chatgpt-Account-Id", accountID)
 	}
