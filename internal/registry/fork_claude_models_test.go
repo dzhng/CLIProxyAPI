@@ -2,33 +2,37 @@ package registry
 
 import "testing"
 
-func TestPublishedCatalogAdds56SuccessorsFromTheir55Base(t *testing.T) {
-	for _, tt := range []struct{ id, base, displayName string }{
-		{id: "claude-opus-5-6", base: "claude-opus-5-5", displayName: "Claude Opus 5.6"},
-		{id: "claude-sonnet-5-6", base: "claude-sonnet-5-5", displayName: "Claude Sonnet 5.6"},
-	} {
-		t.Run(tt.id, func(t *testing.T) {
-			info := LookupStaticModelInfoByChannel(tt.id, "claude")
-			if info == nil {
-				t.Fatalf("%s missing from the published Claude catalog", tt.id)
+func TestForkClaudeModelsCloneTheirBase(t *testing.T) {
+	bases := []*ModelInfo{
+		{ID: "claude-opus-5-5", ContextLength: 1, Thinking: &ThinkingSupport{Levels: []string{"low", "max"}}},
+		{ID: "claude-sonnet-5-5", ContextLength: 2},
+	}
+	byID := make(map[string]*ModelInfo)
+	for _, model := range withForkClaudeModels(bases) {
+		byID[model.ID] = model
+	}
+	opus, sonnet := byID["claude-opus-5-6"], byID["claude-sonnet-5-6"]
+	if opus == nil || sonnet == nil {
+		t.Fatalf("overlay did not add both 5.6 models: %v", byID)
+	}
+	if opus.DisplayName != "Claude Opus 5.6" || opus.ContextLength != 1 || opus.Thinking == nil || len(opus.Thinking.Levels) != 2 {
+		t.Errorf("opus = %+v, want a renamed copy of its base", opus)
+	}
+	if sonnet.DisplayName != "Claude Sonnet 5.6" || sonnet.ContextLength != 2 {
+		t.Errorf("sonnet = %+v, want a renamed copy of its base", sonnet)
+	}
+	if bases[0].ID != "claude-opus-5-5" {
+		t.Errorf("overlay changed the base entry: %+v", bases[0])
+	}
+}
+
+func TestPublishedCatalogServes56Models(t *testing.T) {
+	for _, id := range []string{"claude-opus-5-6", "claude-sonnet-5-6"} {
+		for _, name := range []string{id, id + "[1m]"} {
+			if info := LookupStaticModelInfoByChannel(name, "claude"); info == nil || info.ID != id {
+				t.Errorf("%s resolved to %+v", name, info)
 			}
-			base := LookupStaticModelInfoByChannel(tt.base, "claude")
-			if base == nil {
-				t.Fatalf("%s missing from the published Claude catalog", tt.base)
-			}
-			if info.DisplayName != tt.displayName {
-				t.Errorf("DisplayName = %q, want %q", info.DisplayName, tt.displayName)
-			}
-			if info.ContextLength != base.ContextLength || info.MaxCompletionTokens != base.MaxCompletionTokens {
-				t.Errorf("limits = %d/%d, want %s's %d/%d", info.ContextLength, info.MaxCompletionTokens, tt.base, base.ContextLength, base.MaxCompletionTokens)
-			}
-			if info.Thinking == nil || base.Thinking == nil || len(info.Thinking.Levels) != len(base.Thinking.Levels) || info.Thinking.ZeroAllowed != base.Thinking.ZeroAllowed {
-				t.Errorf("thinking = %+v, want %s's %+v", info.Thinking, tt.base, base.Thinking)
-			}
-			if variant := LookupStaticModelInfoByChannel(tt.id+"[1m]", "claude"); variant == nil || variant.ID != tt.id {
-				t.Errorf("%s[1m] resolved to %+v", tt.id, variant)
-			}
-		})
+		}
 	}
 }
 

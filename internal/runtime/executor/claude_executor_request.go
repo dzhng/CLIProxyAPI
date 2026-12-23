@@ -324,29 +324,14 @@ func claudeCanonicalModel(model string) string {
 
 // claudeModelHasPerTurnEffort reports models whose 2.1.351+ catalog capability
 // per_turn_effort puts per-turn-control-2026-07-01 on every first-party request.
-// Fork: the 5.5 checks also cover the 5.6 successors. Claude Code 2.1.354 sends
-// the same betas, thinking and body fields for claude-opus-5-6 and
-// claude-sonnet-5-6 as for their 5.5 predecessors (captured 2026-12-21). Without
-// this, claude-sonnet-5-6 matched the Sonnet 5 prefix check and lost the
-// mid-conversation-tool-changes beta.
 func isClaudeOpus55Model(model string) bool {
 	model = claudeCanonicalModel(model)
-	for _, id := range []string{"claude-opus-5-5", "claude-opus-5-6"} {
-		if model == id || strings.HasPrefix(model, id+"[") {
-			return true
-		}
-	}
-	return false
+	return model == "claude-opus-5-5" || strings.HasPrefix(model, "claude-opus-5-5[")
 }
 
 func isClaudeSonnet55Model(model string) bool {
 	model = claudeCanonicalModel(model)
-	for _, id := range []string{"claude-sonnet-5-5", "claude-sonnet-5-6"} {
-		if model == id || strings.HasPrefix(model, id+"-") || strings.HasPrefix(model, id+"[") {
-			return true
-		}
-	}
-	return false
+	return model == "claude-sonnet-5-5" || strings.HasPrefix(model, "claude-sonnet-5-5-") || strings.HasPrefix(model, "claude-sonnet-5-5[")
 }
 
 func isClaudeOpus56Model(model string) bool {
