@@ -487,6 +487,7 @@ func (m *Manager) Execute(ctx context.Context, providers []string, req cliproxye
 	ctx = m.withRequestCredentialTrackingForProviders(ctx, normalized, req, opts)
 	ctx = withAntigravityAttemptedModels(ctx)
 	ctx, audioRetry := withAudioRecovery(ctx)
+	ctx, historyRetry := withClaudeHistoryRecovery(ctx, &req, &opts)
 	if slices.Contains(normalized, "antigravity") {
 		m.EnsureLazyAntigravityCatalog(ctx, req.Model)
 	}
@@ -545,7 +546,7 @@ func (m *Manager) Execute(ctx context.Context, providers []string, req cliproxye
 			continuitySession.priorAttemptSeen = true
 			return resp, nil
 		}
-		if audioRetry.next(ctx, errExec, &req, &opts) {
+		if audioRetry.next(ctx, errExec, &req, &opts) || historyRetry.next(ctx, errExec, &req, &opts) {
 			attempt--
 			continue
 		}
@@ -792,6 +793,7 @@ func (m *Manager) ExecuteStream(ctx context.Context, providers []string, req cli
 	ctx = m.withRequestCredentialTrackingForProviders(ctx, normalized, req, opts)
 	ctx = withAntigravityAttemptedModels(ctx)
 	ctx, audioRetry := withAudioRecovery(ctx)
+	ctx, historyRetry := withClaudeHistoryRecovery(ctx, &req, &opts)
 	if m.HomeEnabled() {
 		if unlockSession := m.lockHomeWebsocketSession(ctx, opts); unlockSession != nil {
 			defer unlockSession()
@@ -864,7 +866,7 @@ func (m *Manager) ExecuteStream(ctx context.Context, providers []string, req cli
 			continuitySession.priorAttemptSeen = true
 			return result, nil
 		}
-		if !m.HomeEnabled() && audioRetry.next(ctx, errStream, &req, &opts) {
+		if !m.HomeEnabled() && (audioRetry.next(ctx, errStream, &req, &opts) || historyRetry.next(ctx, errStream, &req, &opts)) {
 			continue
 		}
 		if isTerminalRequestStopError(errStream) {
@@ -2228,6 +2230,7 @@ func (m *Manager) executeMixedOnce(ctx context.Context, providers []string, req 
 			result := Result{AuthID: auth.ID, AccountID: auth.ConfiguredAccountID(), accountIDCaptured: true, Provider: provider, Model: resultModel, RouteModel: routeModel, Success: errExec == nil, CompletedResponse: errExec == nil && !resp.Incomplete && isCompletedExecutionPayload(resp.Payload), Options: execOpts, startedAt: attemptStart, AccessToken: authAccessTokenForRequest(execCtx, auth, execOpts.Headers), RefreshToken: authRefreshToken(auth), CredentialVersion: auth.CredentialVersion, RegistrationEpoch: auth.RegistrationEpoch, ExecutionSeq: executionSeq}
 			if errExec != nil {
 				observeAudioRecovery(ctx, errExec)
+				observeClaudeHistoryRecovery(ctx, errExec)
 				recordAntigravityAttemptedModelFromAttempt(ctx, execCtx, provider, auth.ID, resultModel, errExec)
 				result.Error = resultErrorFromError(errExec)
 				if ra := retryAfterFromError(errExec); ra != nil {
@@ -3153,6 +3156,7 @@ func (m *Manager) executeStreamMixedOnce(ctx context.Context, providers []string
 		streamResult, errStream := m.executeStreamWithModelPoolAndAttemptHook(execCtx, executor, auth, provider, execReq, execOpts, routeModel, streamExecutionModel, models, pooled, aliasResult, routing, !homeMode || selection != nil, selection != nil, onHomeStreamAttempt)
 		if errStream != nil {
 			observeAudioRecovery(ctx, errStream)
+			observeClaudeHistoryRecovery(ctx, errStream)
 			errStream = markAttemptProvider(errStream, provider)
 			if statusCodeFromError(errStream) == http.StatusPaymentRequired && auth != nil {
 				recordRequestRefusedAuth(ctx, auth.ID)

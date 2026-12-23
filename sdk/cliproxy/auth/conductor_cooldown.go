@@ -4705,6 +4705,7 @@ func shouldSkipCredentialCooldown(err *Error) bool {
 	}
 	return isRequestScopedResultError(err) ||
 		isImageGenerationDisabledResultError(err) ||
+		isClaudeForeignHistoryResultError(err) ||
 		isConnectionLifecycleResultError(err) ||
 		isTransientTransportResultError(err) ||
 		isStreamTruncatedResultError(err) ||
