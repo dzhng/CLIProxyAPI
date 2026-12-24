@@ -33,6 +33,7 @@ func (codexIncompleteStreamError) IsRequestScoped() bool {
 
 type codexEmptyIncompleteStreamError struct {
 	statusErr
+	undelivered bool
 }
 
 func newCodexEmptyIncompleteStreamError() codexEmptyIncompleteStreamError {
@@ -42,8 +43,21 @@ func newCodexEmptyIncompleteStreamError() codexEmptyIncompleteStreamError {
 	}}
 }
 
+// newCodexUndeliveredEmptyIncompleteError reports an empty response before anything
+// reached the client. One account can keep returning empty responses for a model
+// that another account serves normally, so the request may move to another credential.
+func newCodexUndeliveredEmptyIncompleteError() codexEmptyIncompleteStreamError {
+	err := newCodexEmptyIncompleteStreamError()
+	err.undelivered = true
+	return err
+}
+
 func (codexEmptyIncompleteStreamError) IsRequestScoped() bool {
 	return true
+}
+
+func (e codexEmptyIncompleteStreamError) AllowsCredentialFailover() bool {
+	return e.undelivered
 }
 
 // Streamed Codex responses may emit response.output_item.done events while leaving

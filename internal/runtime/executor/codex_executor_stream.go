@@ -398,14 +398,16 @@ func (e *CodexExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.Au
 				}
 				if helps.IsCodexTerminalEmptyIncomplete(data, len(outputItemsByIndex)+len(outputItemsFallback), sawOutputDelta) {
 					closeBootstrapBody()
+					if bootstrapTimeout <= 0 || nowCodexBootstrap().Sub(bootstrapStart) < bootstrapTimeout {
+						streamErr := newCodexUndeliveredEmptyIncompleteError()
+						helps.RecordAPIResponseError(ctx, e.cfg, streamErr)
+						reporter.PublishFailure(ctx, streamErr)
+						helps.LogWithRequestID(ctx).Warnf("codex executor: empty response after %d buffered lines, failing over", bufferedFrames)
+						return nil, streamErr
+					}
 					streamErr := newCodexEmptyIncompleteStreamError()
 					helps.RecordAPIResponseError(ctx, e.cfg, streamErr)
 					reporter.PublishFailure(ctx, streamErr)
-					// Not an overload rejection, so it keeps its in-stream delivery: flush what is
-					// held and hand the error downstream, matching the websocket executor and the
-					// contract that only overload and rate-limit rejections fail the attempt over.
-					// The conductor commits a stream once it has seen a payload, so this only takes
-					// effect for downstream formats that render the held frames into a chunk.
 					bootstrapTerminalErr = streamErr
 					break
 				}

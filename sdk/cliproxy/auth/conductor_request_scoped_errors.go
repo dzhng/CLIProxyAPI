@@ -632,7 +632,13 @@ func matchRequestScopedErrorAction(auth *Auth, err error, cfg *internalconfig.Co
 	if _, rejected := errors.AsType[antigravityTargetRejectedError](err); rejected {
 		return "", false
 	}
-	return MatchRequestScopedErrorRules(extractRequestScopedErrorRules(auth, cfg), err)
+	if action, matched := MatchRequestScopedErrorRules(extractRequestScopedErrorRules(auth, cfg), err); matched {
+		return action, true
+	}
+	if failoverErr, ok := errors.AsType[cliproxyexecutor.CredentialFailoverError](err); ok && failoverErr != nil && failoverErr.AllowsCredentialFailover() {
+		return RequestScopedActionContinue, true
+	}
+	return "", false
 }
 
 func applyRequestScopedActionToResult(err error, action string, okAction bool, result *Result) {

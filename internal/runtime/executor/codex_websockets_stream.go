@@ -557,6 +557,26 @@ func (e *CodexWebsocketsExecutor) ExecuteStream(ctx context.Context, auth *clipr
 				sawOutputDelta = true
 			}
 			if helps.IsCodexTerminalEmptyIncomplete(payload, len(outputItemsByIndex)+len(outputItemsFallback), sawOutputDelta) {
+				if !timeoutReached {
+					// Nothing has been delivered, so keep the downstream session open and let
+					// the conductor try another credential.
+					streamErr := newCodexUndeliveredEmptyIncompleteError()
+					helps.RecordAPIWebsocketError(ctx, e.cfg, "upstream_error", streamErr)
+					reporter.PublishFailure(ctx, streamErr)
+					if sess != nil {
+						e.invalidateUpstreamConnWithoutDisconnectNotify(sess, conn, "bootstrap_empty_incomplete", streamErr)
+						sess.clearActive(conn, readCh)
+						unlockStreamSession()
+						if isEphemeralSession {
+							closeCodexWebsocketSession(sess, "bootstrap_empty_incomplete")
+						}
+					} else {
+						logCodexWebsocketDisconnected(executionSessionID, authID, wsURL, "bootstrap_empty_incomplete", streamErr)
+						_ = closer.Close()
+					}
+					helps.LogWithRequestID(ctx).Warnf("codex websockets executor: empty response after %d messages, failing over", bufferedFrames)
+					return nil, streamErr
+				}
 				streamErr := newCodexEmptyIncompleteStreamError()
 				helps.RecordAPIWebsocketError(ctx, e.cfg, "upstream_error", streamErr)
 				reporter.PublishFailure(ctx, streamErr)

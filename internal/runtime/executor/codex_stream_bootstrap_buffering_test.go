@@ -405,8 +405,7 @@ func TestCodexBootstrapBudgetsStaySmall(t *testing.T) {
 // conductor commits a stream only once it has seen a non-empty payload, so against a format that
 // renders the handshake as nothing there is nothing to commit and the attempt still fails over.
 func TestCodexExecutor_BootstrapBuffering_InStreamDeliveryNeedsRenderedFrames(t *testing.T) {
-	incomplete := `{"type":"response.incomplete","response":{"id":"resp_1","output":[],"usage":{"input_tokens":1,"output_tokens":0,"total_tokens":1}}}`
-	server := codexSSEServer(codexCreatedEvent, codexInProgressEvent, codexOutputAddedEvent, incomplete)
+	server := codexSSEServer(codexCreatedEvent, codexInProgressEvent, codexOutputAddedEvent, codexInvalidEvent)
 	defer server.Close()
 
 	req, _ := codexTestRequest()
@@ -427,13 +426,12 @@ func TestCodexExecutor_BootstrapBuffering_InStreamDeliveryNeedsRenderedFrames(t 
 	}
 }
 
-// An empty response.incomplete is not an overload rejection, so it keeps its in-stream delivery:
-// the buffered frames are flushed and the error arrives as a chunk rather than burning another
-// credential. The websocket executor already routes this condition that way; both transports agree
-// on it. A truncated stream is deliberately left alone - both transports fail that one over.
+// An invalid request is not an overload rejection, so it keeps its in-stream delivery: the buffered
+// frames are flushed and the error arrives as a chunk rather than burning another credential.
+// Truncated streams and empty responses fail over on both transports.
 func TestCodexExecutor_BootstrapBuffering_NonOverloadTerminalStaysInStream(t *testing.T) {
 	cases := []struct{ name, tail string }{
-		{"empty incomplete", `{"type":"response.incomplete","response":{"id":"resp_1","output":[],"usage":{"input_tokens":1,"output_tokens":0,"total_tokens":1}}}`},
+		{"invalid request", codexInvalidEvent},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

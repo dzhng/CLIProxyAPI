@@ -432,6 +432,14 @@ type RequestScopedError interface {
 	IsRequestScoped() bool
 }
 
+// CredentialFailoverError marks a request-scoped failure that another credential
+// may still serve because nothing was delivered downstream. Auth managers try
+// each remaining credential once and leave the failed one available.
+type CredentialFailoverError interface {
+	error
+	AllowsCredentialFailover() bool
+}
+
 // StreamTruncatedError identifies a locally synthesized failure for an
 // accepted upstream stream that ended without its terminal frame. The
 // upstream generation was already submitted, so auth managers must not cool
