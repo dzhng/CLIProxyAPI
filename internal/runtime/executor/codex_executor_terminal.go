@@ -797,7 +797,7 @@ func isCodexBootstrapBufferableEvent(eventType string, payload []byte) bool {
 
 // isCodexBufferableOutputItem reports whether an announced output item is one the model produces by
 // itself and has not started producing, so nothing is running upstream yet. The emptiness checks
-// cover message and reasoning text, tool arguments, and encrypted reasoning. Every other item type
+// cover message and reasoning text, and tool arguments. Every other item type
 // is released, which covers the server-side operations that may already have been dispatched - a
 // web_search_call is announced with status "in_progress" and its searching event follows
 // immediately, and failing the attempt over after one would run it again on another credential - and
@@ -808,9 +808,9 @@ func isCodexBufferableOutputItem(payload []byte) bool {
 	case "message":
 		return isCodexEmptyContentList(item.Get("content"))
 	case "reasoning":
-		if item.Get("encrypted_content").String() != "" {
-			return false
-		}
+		// Upstream opens every reasoning item with an encrypted_content blob, before any readable
+		// reasoning exists and with nothing dispatched. Releasing on it left empty responses and
+		// late rejections with no way to move to another credential.
 		return isCodexEmptyContentList(item.Get("summary")) && isCodexEmptyContentList(item.Get("content"))
 	case "function_call":
 		return item.Get("arguments").String() == ""

@@ -11,6 +11,9 @@ import (
 
 const codexEmptyIncompleteEvent = `{"type":"response.incomplete","response":{"id":"resp_1","status":"incomplete","output":[],"usage":{"input_tokens":10,"output_tokens":0,"total_tokens":10}}}`
 
+// The shape upstream sends at the start of every reasoning turn.
+const codexEncryptedReasoningAddedEvent = `{"type":"response.output_item.added","output_index":0,"item":{"id":"rs_1","type":"reasoning","encrypted_content":"BLOB","summary":[]}}`
+
 func allowsCredentialFailover(err error) bool {
 	failoverErr, ok := errors.AsType[cliproxyexecutor.CredentialFailoverError](err)
 	return ok && failoverErr.AllowsCredentialFailover()
@@ -77,4 +80,27 @@ func TestCodexExecutors_EmptyResponseAfterDeliveryStaysInStream(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCodexExecutors_EmptyResponseAfterReasoningStartsAllowsFailover(t *testing.T) {
+	frames := []string{codexCreatedEvent, codexInProgressEvent, codexEncryptedReasoningAddedEvent, codexEmptyIncompleteEvent}
+
+	t.Run("websocket", func(t *testing.T) {
+		notified, err := executeWebsocketStreamInSession(t, frames...)
+		if !allowsCredentialFailover(err) {
+			t.Fatalf("err = %v, want a failure another credential may retry", err)
+		}
+		if notified {
+			t.Fatal("the downstream session must stay open for the retry")
+		}
+	})
+	t.Run("sse", func(t *testing.T) {
+		server := codexSSEServer(frames...)
+		defer server.Close()
+		req, opts := codexWebsocketRequest()
+		_, err := NewCodexExecutor(codexBufferingConfig(true)).ExecuteStream(context.Background(), codexTestAuth(server.URL), req, opts)
+		if !allowsCredentialFailover(err) {
+			t.Fatalf("err = %v, want a failure another credential may retry", err)
+		}
+	})
 }

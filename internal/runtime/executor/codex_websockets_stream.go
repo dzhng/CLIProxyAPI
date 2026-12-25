@@ -365,6 +365,9 @@ func (e *CodexWebsocketsExecutor) ExecuteStream(ctx context.Context, auth *clipr
 	var bootstrapTerminalErr error
 	var bootstrapDisconnectErr error
 	sawOutputDelta := false
+	// releasedBy names the event that ended the bootstrap hold, so an empty response that
+	// reached the client can be traced to it.
+	releasedBy := ""
 
 	if buffering {
 		for {
@@ -643,6 +646,10 @@ func (e *CodexWebsocketsExecutor) ExecuteStream(ctx context.Context, auth *clipr
 			}
 
 			initialChunks = currentChunks
+			releasedBy = strings.Clone(eventType)
+			if itemType := ojson.GetBytesNoCopy(payload, "item.type").String(); itemType != "" {
+				releasedBy += "/" + strings.Clone(itemType)
+			}
 			if isTerminalEvent {
 				immediateTerminal = true
 				immediateIncomplete = eventType == "response.incomplete"
@@ -873,6 +880,7 @@ func (e *CodexWebsocketsExecutor) ExecuteStream(ctx context.Context, auth *clipr
 			}
 			if helps.IsCodexTerminalEmptyIncomplete(payload, len(outputItemsByIndex)+len(outputItemsFallback), sawOutputDelta) {
 				streamErr := newCodexEmptyIncompleteStreamError()
+				helps.LogWithRequestID(ctx).Warnf("codex websockets executor: empty response reached the client | released_by=%s held_messages=%d", releasedBy, bufferedFrames)
 				helps.RecordAPIResponseError(ctx, e.cfg, streamErr)
 				reporter.PublishFailure(ctx, streamErr)
 				if sess != nil {
