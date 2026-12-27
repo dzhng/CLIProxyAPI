@@ -28,7 +28,7 @@ func withForkClaudeModels(models []*ModelInfo) []*ModelInfo {
 		if base == nil || present[successor.id] != nil {
 			continue
 		}
-		model := cloneModelInfo(base)
+		model := CloneModelInfo(base)
 		model.ID = successor.id
 		model.DisplayName = successor.displayName
 		model.Created = successor.created
