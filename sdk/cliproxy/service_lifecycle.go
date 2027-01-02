@@ -288,6 +288,7 @@ func (s *Service) Shutdown(ctx context.Context) error {
 		s.shutdownCleanupStarted.Store(true)
 
 		s.homeMu.Lock()
+		s.homeShutdownCtx = ctx
 		runCancel := s.runCancel
 		s.homeMu.Unlock()
 		if runCancel != nil {
@@ -313,6 +314,7 @@ func (s *Service) Shutdown(ctx context.Context) error {
 			<-supervisor.done
 		}
 		s.homeMu.Lock()
+		s.homeShutdownCtx = nil
 		homeCancel := s.homeCancel
 		homeClient := s.homeClient
 		homeRegistry := s.homeRegistry
