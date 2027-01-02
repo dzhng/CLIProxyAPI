@@ -17,6 +17,8 @@ import (
 	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
 	coreexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
 	sdkconfig "github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
+	log "github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 )
 
 const (
@@ -1130,6 +1132,8 @@ func TestForwardResponsesStreamFailsWhenUpstreamClosesWithoutTerminalEvent(t *te
 	close(data)
 	errs := make(chan *interfaces.ErrorMessage)
 
+	hook := logtest.NewGlobal()
+	defer hook.Reset()
 	h.forwardResponsesStream(c, flusher, func(error) {}, data, errs, framer)
 	body := recorder.Body.String()
 	if !strings.Contains(body, "event: response.failed") {
@@ -1137,6 +1141,15 @@ func TestForwardResponsesStreamFailsWhenUpstreamClosesWithoutTerminalEvent(t *te
 	}
 	if !strings.Contains(body, "closed before a terminal event") {
 		t.Fatalf("response.failed does not explain the premature close: %q", body)
+	}
+	warned := false
+	for _, entry := range hook.AllEntries() {
+		if entry.Level == log.WarnLevel && strings.Contains(entry.Message, "responses stream failed after 200 | status=502 last_event=response.output_text.delta terminal_event=none") {
+			warned = true
+		}
+	}
+	if !warned {
+		t.Fatal("main log did not report the prematurely closed stream")
 	}
 }
 

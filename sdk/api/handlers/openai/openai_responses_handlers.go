@@ -27,11 +27,13 @@ import (
 	. "github.com/router-for-me/CLIProxyAPI/v8/internal/constant"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/httpwire"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/interfaces"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
 	translatorcommon "github.com/router-for-me/CLIProxyAPI/v8/internal/translator/common"
 	sdkaccess "github.com/router-for-me/CLIProxyAPI/v8/sdk/access"
 	"github.com/router-for-me/CLIProxyAPI/v8/sdk/api/handlers"
 	"github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/usage"
+	log "github.com/sirupsen/logrus"
 )
 
 func writeResponsesSSEChunk(w io.Writer, chunk []byte) error {
@@ -1642,6 +1644,13 @@ func (h *OpenAIResponsesAPIHandler) logResponsesStreamError(c *gin.Context, fram
 		lastEvent = framer.lastEvent
 	}
 	errText := responsesStreamErrorText(errMsg, status)
+	// The HTTP status is already 200 here, so without this line the main log
+	// shows a failed stream as a success. The error text stays in the request log.
+	terminalEvent := "none"
+	if framer != nil && framer.terminalEvent != "" {
+		terminalEvent = framer.terminalEvent
+	}
+	log.WithField("request_id", logging.GetGinRequestID(c)).Warnf("responses stream failed after 200 | status=%d last_event=%s terminal_event=%s", status, lastEvent, terminalEvent)
 	h.LoggingAPIResponseError(context.WithValue(context.Background(), "gin", c), &interfaces.ErrorMessage{
 		StatusCode: status,
 		Error:      fmt.Errorf("responses stream terminated after %s: %s", lastEvent, errText),
